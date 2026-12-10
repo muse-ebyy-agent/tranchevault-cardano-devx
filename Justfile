@@ -49,3 +49,8 @@ clean:
     just -f devnet/Justfile clean
     rm -f blueprint/plutus.json
     @echo '{{BOLD + GREEN}}✓ Clean complete{{NORMAL}}'
+
+# --- Frontend (preprod dApp) ---
+# One command: build the bundle and serve the TrancheVault page locally.
+frontend:
+    @just -f frontend/Justfile dev

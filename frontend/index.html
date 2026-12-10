@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrancheVault — Milestone Escrow on Cardano (Preprod)</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 760px; padding: 0 1rem; line-height: 1.5; }
+  .vault { border: 1px solid #ccc; border-radius: 8px; padding: 1rem; margin: 0.75rem 0; }
+  .tranche-row { display: flex; gap: 0.75rem; align-items: end; margin: 0.5rem 0; flex-wrap: wrap; }
+  label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; }
+  input { padding: 0.4rem; }
+  button { padding: 0.45rem 0.9rem; cursor: pointer; }
+  pre { background: #111; color: #9f9; padding: 1rem; border-radius: 8px; overflow-x: auto; min-height: 4rem; }
+  code { word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>TrancheVault</h1>
+<p>Milestone escrow for freelance payments on Cardano <strong>preprod</strong>.
+A funder locks ADA with a tranche schedule; the beneficiary claims each
+tranche once it matures; the funder reclaims the remainder only after the
+deadline plus a grace period.</p>
+<p>Script address: <code id="scriptAddress"></code></p>
+
+<h2>Wallet</h2>
+<button id="connect">Connect wallet</button>
+<span id="walletStatus">Not connected</span>
+<p><label>Blockfrost preprod project id (optional — defaults to public Koios)
+<input id="blockfrostKey" type="text" placeholder="preprod..." size="40"></label></p>
+
+<h2>Vaults</h2>
+<button id="refresh">Refresh</button>
+<div id="vaults"></div>
+
+<h2>Create a vault</h2>
+<p><label>Beneficiary address (preprod)
+<input id="beneficiary" type="text" placeholder="addr_test1..." size="60"></label></p>
+<div id="trancheRows"></div>
+<button id="addTranche" type="button">Add tranche</button>
+<p><label>Grace period after deadline (days)
+<input id="graceDays" type="number" min="0" value="7"></label></p>
+<button id="create">Create vault</button>
+
+<h2>Log</h2>
+<pre id="log"></pre>
+
+<script type="module" src="dist/main.js"></script>
+</body>
+</html>

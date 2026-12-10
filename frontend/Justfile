@@ -1,0 +1,24 @@
+# Frontend component — TrancheVault preprod dApp
+# Part of tranchevault
+#
+# `just dev` (or top-level `just frontend`) bundles the page with esbuild and
+# serves it at http://localhost:5173. It talks to Cardano preprod through the
+# public Koios API by default; a Blockfrost preprod project id can be pasted
+# into the page (see .env.example). The bundle imports the off-chain builders
+# and the bundled blueprint from ../off-chain, so build the on-chain and
+# off-chain components first (top-level `just build` does).
+
+_install:
+    @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
+
+build: _install
+    @npm run --silent build
+
+test: build
+    @echo "Frontend bundle builds; behaviour is covered by the off-chain test suites."
+
+dev: build
+    npm run serve
+
+clean:
+    @rm -rf node_modules dist
