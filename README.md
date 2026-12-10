@@ -103,6 +103,12 @@ cd off-chain && node scripts/preprod-demo.mjs
   - claim tranche 1 (2 tADA): [`34e44985b389d7efa9b2df748e80dbb7aca35f560999424d92950472abf596f3`](https://preprod.cardanoscan.io/transaction/34e44985b389d7efa9b2df748e80dbb7aca35f560999424d92950472abf596f3)
   - the continuing vault UTxO (8 tADA, tranches 2+3) sits at the script
     address above.
+- **Reclaim demo** (short vault, 2 tADA, release +90 s, grace 30 s):
+  - create: [`09ea772cfa0637e2d94358123cef662c826e3585b1535cfd6287c5de2ac815f1`](https://preprod.cardanoscan.io/transaction/09ea772cfa0637e2d94358123cef662c826e3585b1535cfd6287c5de2ac815f1)
+  - an early claim attempt was rejected by the validator during script
+    evaluation (no transaction landed);
+  - reclaim after deadline + grace: [`1a002ab53dbb8de7c2440a3a4294df4921c2ff5fb3430f82aaa2ca47839e8986`](https://preprod.cardanoscan.io/transaction/1a002ab53dbb8de7c2440a3a4294df4921c2ff5fb3430f82aaa2ca47839e8986)
+  - reproduce with `node scripts/preprod-reclaim-demo.mjs` in `off-chain/`.
 
 ## Testing
 
