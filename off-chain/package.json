@@ -31,6 +31,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@contracts-library/meshjs": "^0.2.0",
     "@meshsdk/core": "2.0.1",
     "dotenv": "^16.4.0"
   },

@@ -7,3 +7,4 @@
 // environment variables) live behind the "tranchevault-off-chain/node"
 // subpath so they never reach a browser bundle.
 export * from "./contract.js";
+export * from "./tranche-vault.js";
