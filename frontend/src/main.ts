@@ -11,17 +11,17 @@ import {
   BlockfrostProvider,
   BrowserWallet,
   deserializeAddress,
-  deserializeDatum,
   KoiosProvider,
   TxBuilder,
   type UTxO,
 } from "@meshsdk/core";
 import { slotStart } from "@contracts-library/meshjs";
 
-import { bundledBlueprint } from "../../off-chain/src/contract.js";
+import { bundledBlueprint } from "../../off-chain/src/blueprint.js";
 import {
   claimParts,
   createVaultParts,
+  decodeVaultDatum,
   getTrancheVaultValidator,
   reclaimParts,
   vaultScriptAddress,
@@ -81,49 +81,7 @@ async function submit(parts: Parameters<TxBuilder["build"]>[0]): Promise<string>
   return built.txHash;
 }
 
-// --- Datum decoding (display only; builders take typed datums) ---
-
-type DataConstr = { alternative: number; fields: unknown[] };
-
-function asConstr(d: unknown): DataConstr {
-  return d as DataConstr;
-}
-function asInt(d: unknown): number {
-  return Number((d as { int: bigint }).int);
-}
-function asBytes(d: unknown): string {
-  return (d as { bytes: string }).bytes;
-}
-function decodeCredential(d: unknown) {
-  const c = asConstr(d);
-  return c.alternative === 0
-    ? ({ kind: "key", hash: asBytes(c.fields[0]) } as const)
-    : ({ kind: "script", hash: asBytes(c.fields[0]) } as const);
-}
-function decodeDatum(utxo: UTxO): VaultDatum | null {
-  if (!utxo.output.plutusData) return null;
-  try {
-    const d = asConstr(deserializeDatum(utxo.output.plutusData));
-    const tranches = (d.fields[2] as { list: unknown[] }).list.map((t) => {
-      const tc = asConstr(t);
-      const hash = asConstr(tc.fields[2]);
-      return {
-        amount: BigInt(asInt(tc.fields[0])),
-        releaseTime: asInt(tc.fields[1]),
-        milestoneHash: hash.alternative === 0 ? asBytes(hash.fields[0]) : null,
-      } satisfies Tranche;
-    });
-    return {
-      funder: decodeCredential(d.fields[0]),
-      beneficiary: decodeCredential(d.fields[1]),
-      tranches,
-      deadline: asInt(d.fields[3]),
-      graceMs: asInt(d.fields[4]),
-    };
-  } catch {
-    return null;
-  }
-}
+const decodeDatum = decodeVaultDatum;
 
 function fmtAda(lovelace: bigint): string {
   return `${Number(lovelace) / 1_000_000} ADA`;

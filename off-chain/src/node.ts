@@ -9,7 +9,12 @@ import {
   YaciProvider,
 } from "@meshsdk/core";
 
-import { GiftCardContract } from "./contract.js";
+import { requireBundledBlueprint } from "./blueprint.js";
+import {
+  getTrancheVaultValidator,
+  vaultScriptAddress,
+} from "./tranche-vault.js";
+import { TxBuilder } from "@meshsdk/core";
 
 // Node-only helpers: reading configuration from the environment and wiring up a
 // provider + wallet. Importing this in a browser bundle would pull in `node:fs`
@@ -34,7 +39,7 @@ export type ProviderConfig =
   | { kind: "yaci"; url: string; adminUrl?: string }
   | { kind: "blockfrost"; projectId: string };
 
-export type GiftCardEnv = {
+export type TrancheEnv = {
   network: Network;
   networkId: 0 | 1;
   provider: ProviderConfig;
@@ -42,7 +47,7 @@ export type GiftCardEnv = {
 };
 
 export type EnvResult =
-  | { ok: true; env: GiftCardEnv }
+  | { ok: true; env: TrancheEnv }
   | { ok: false; missing: string[] };
 
 /**
@@ -117,7 +122,7 @@ export function createProvider(config: ProviderConfig): ChainProvider {
  * the latest block's time and slot.
  */
 export async function resolveNetwork(
-  env: GiftCardEnv,
+  env: TrancheEnv,
   provider: ChainProvider,
 ): Promise<NetworkInput> {
   if (env.provider.kind !== "yaci") return env.network;
@@ -150,23 +155,23 @@ export async function resolveNetwork(
 
 /**
  * Wire up a provider (Yaci devnet or Blockfrost, per the environment), a
- * mnemonic-backed MeshWallet, and a GiftCardContract. The contract uses the
- * blueprint bundled at build time. The wallet is initialized and ready to use.
- * Backend convenience; a frontend passes its CIP-30 wallet API and constructs
- * GiftCardContract directly.
+ * mnemonic-backed MeshWallet, and a TxBuilder ready for TrancheVault
+ * transactions. The wallet and builder share one provider object on purpose:
+ * MeshWallet reads its UTxOs through the provider's shared cache (kept for
+ * 10 s), and each transaction's submit() clears that cache, so the next
+ * build sees the UTxOs the last one spent as gone. Backend convenience; a
+ * frontend passes its CIP-30 wallet API and builds its own TxBuilder.
  */
-export async function createGiftCardContractFromEnv(options: {
-  env: GiftCardEnv;
+export async function createTrancheContextFromEnv(options: {
+  env: TrancheEnv;
 }): Promise<{
-  contract: GiftCardContract;
-  wallet: MeshWallet;
   provider: ChainProvider;
+  wallet: MeshWallet;
+  builder: TxBuilder;
+  compiledCode: string;
+  scriptAddress: string;
 }> {
   const { env } = options;
-  // The wallet and the contract share this one provider object on purpose:
-  // MeshWallet reads its UTxOs through the provider's shared cache (kept for
-  // 10 s), and each transaction's submit() clears that cache, so the next
-  // build sees the UTxOs the last one spent as gone.
   const provider = createProvider(env.provider);
   const wallet = new MeshWallet({
     networkId: env.networkId,
@@ -176,13 +181,13 @@ export async function createGiftCardContractFromEnv(options: {
   });
   await wallet.init();
 
-  const contract = new GiftCardContract({
-    provider,
+  const builder = new TxBuilder({
     network: await resolveNetwork(env, provider),
-    wallet,
+    provider,
   });
-
-  return { contract, wallet, provider };
+  const compiledCode = getTrancheVaultValidator(requireBundledBlueprint());
+  const scriptAddress = vaultScriptAddress(compiledCode, env.networkId);
+  return { provider, wallet, builder, compiledCode, scriptAddress };
 }
 /**
  * On a local Yaci devnet, fund an address from the built-in faucet so a fresh

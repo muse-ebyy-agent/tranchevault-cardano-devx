@@ -1,7 +1,7 @@
 {
   "name": "tranchevault-off-chain",
   "version": "0.0.0",
-  "description": "Off-chain GiftCard bindings for tranchevault — importable as a library",
+  "description": "Off-chain TrancheVault bindings — importable as a library",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",

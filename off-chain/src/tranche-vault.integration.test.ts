@@ -13,7 +13,7 @@ import {
 import { authorizationParts, slotStart } from "@contracts-library/meshjs";
 import { describe, expect, it } from "vitest";
 
-import { bundledBlueprint, hasBundledBlueprint } from "./contract.js";
+import { bundledBlueprint, hasBundledBlueprint } from "./blueprint.js";
 import { resolveNetwork } from "./node.js";
 import {
   claimParts,

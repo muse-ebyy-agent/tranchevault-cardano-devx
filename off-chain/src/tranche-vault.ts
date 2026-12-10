@@ -26,6 +26,7 @@ import {
 } from "@contracts-library/meshjs";
 import {
   applyCborEncoding,
+  deserializeDatum,
   mConStr0,
   mConStr1,
   output,
@@ -37,7 +38,7 @@ import {
   type UTxO,
 } from "@meshsdk/core";
 
-import { findValidator, LANGUAGE_VERSION, type Blueprint } from "./contract.js";
+import { findValidator, LANGUAGE_VERSION, type Blueprint } from "./blueprint.js";
 
 export type { Credential, ScriptAuthorizer };
 
@@ -297,4 +298,50 @@ export function reclaimParts(p: ReclaimParams): PartEntry[] {
     authorizationParts(p.datum.funder, p.authorizer),
     validity({ from: p.validFrom }),
   ];
+}
+
+// --- Datum decoding (chain -> typed datum, for display and CLI flows) ---
+
+type DataConstr = { alternative: number; fields: unknown[] };
+
+function asConstr(d: unknown): DataConstr {
+  return d as DataConstr;
+}
+function asInt(d: unknown): number {
+  return Number((d as { int: bigint }).int);
+}
+function asBytes(d: unknown): string {
+  return (d as { bytes: string }).bytes;
+}
+function decodeCredential(d: unknown): Credential {
+  const c = asConstr(d);
+  return c.alternative === 0
+    ? { kind: "key", hash: asBytes(c.fields[0]) }
+    : { kind: "script", hash: asBytes(c.fields[0]) };
+}
+
+/** Decode a vault UTxO's inline datum; null when absent or undecodable. */
+export function decodeVaultDatum(utxo: UTxO): VaultDatum | null {
+  if (!utxo.output.plutusData) return null;
+  try {
+    const d = asConstr(deserializeDatum(utxo.output.plutusData));
+    const tranches = (d.fields[2] as { list: unknown[] }).list.map((t) => {
+      const tc = asConstr(t);
+      const hash = asConstr(tc.fields[2]);
+      return {
+        amount: BigInt(asInt(tc.fields[0])),
+        releaseTime: asInt(tc.fields[1]),
+        milestoneHash: hash.alternative === 0 ? asBytes(hash.fields[0]) : null,
+      } satisfies Tranche;
+    });
+    return {
+      funder: decodeCredential(d.fields[0]),
+      beneficiary: decodeCredential(d.fields[1]),
+      tranches,
+      deadline: asInt(d.fields[3]),
+      graceMs: asInt(d.fields[4]),
+    };
+  } catch {
+    return null;
+  }
 }

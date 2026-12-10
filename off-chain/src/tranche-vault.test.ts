@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bundledBlueprint } from "./contract.js";
+import { bundledBlueprint } from "./blueprint.js";
 import {
   assertValidVaultDatum,
   claimParts,

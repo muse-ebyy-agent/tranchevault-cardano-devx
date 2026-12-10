@@ -1,4 +1,4 @@
-# Off-chain component (MeshJS) — GiftCard
+# Off-chain component (MeshJS) — TrancheVault
 # Part of tranchevault
 #
 # @meshsdk/core is pinned exactly in package.json. Since 1.9.2, MeshWallet
@@ -27,16 +27,22 @@ test: _install
 dev: _install
     npm run start
 
-# Create a gift card: mint a token and lock <lovelace> at the script address.
-# Submits to the local devnet if one is running (INDEXER_URL in ../.env), else
-# to Blockfrost (needs BLOCKFROST_PROJECT_ID). Needs MNEMONIC either way — see
-# .env.example.
-create token lovelace: _install
-    npx tsx src/cli.ts create {{token}} {{lovelace}}
+# Create a vault for <beneficiary> with schedule <ada:offsetSec,...> and an
+# optional grace period in days. Submits to the local devnet if one is running
+# (INDEXER_URL in ../.env), else to Blockfrost (needs BLOCKFROST_PROJECT_ID).
+# Needs MNEMONIC either way — see .env.example.
+create beneficiary schedule grace="7": _install
+    npx tsx src/cli.ts create {{beneficiary}} {{schedule}} {{grace}}
 
-# Redeem the gift card produced by the create transaction <txhash>.
-redeem txhash: _install
-    npx tsx src/cli.ts redeem {{txhash}}
+# Claim tranche <index> of the vault produced by transaction <txhash>
+# (run with the beneficiary's MNEMONIC).
+claim txhash index: _install
+    npx tsx src/cli.ts claim {{txhash}} {{index}}
+
+# Reclaim the vault produced by transaction <txhash> after deadline + grace
+# (run with the funder's MNEMONIC).
+reclaim txhash: _install
+    npx tsx src/cli.ts reclaim {{txhash}}
 
 clean:
     @rm -rf node_modules dist
