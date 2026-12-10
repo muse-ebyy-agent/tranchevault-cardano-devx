@@ -87,9 +87,21 @@ async function freshWallet(provider: YaciProvider): Promise<MeshWallet> {
   });
   await wallet.init();
   const address = await wallet.getChangeAddress();
-  // Yaci topup amounts are in ADA: collateral UTxO + funds UTxO.
-  await provider.addressTopup(address, "10");
-  await provider.addressTopup(address, "10000");
+  // Yaci topup amounts are in ADA: collateral UTxO + funds UTxO. The faucet
+  // serializes on its own UTxOs, so concurrent topups (parallel test files)
+  // can fail with "Topup failed" — retry until each lands.
+  for (const ada of ["10", "10000"]) {
+    let topped = false;
+    for (let attempt = 1; attempt <= 15 && !topped; attempt++) {
+      try {
+        await provider.addressTopup(address, ada);
+        topped = true;
+      } catch {
+        await wait(2000);
+      }
+    }
+    if (!topped) throw new Error(`faucet topup of ${ada} ADA never landed`);
+  }
   await poll(
     () => provider.fetchAddressUTxOs(address),
     (utxos) => utxos.length >= 2,
