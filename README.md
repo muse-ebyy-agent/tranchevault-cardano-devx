@@ -92,6 +92,45 @@ just build
 cd off-chain && node scripts/preprod-demo.mjs
 ```
 
+### Frontend (preprod dApp, one command)
+
+```bash
+just build     # blueprint + off-chain bundle the page imports
+just frontend  # bundle + serve at http://localhost:5173
+```
+
+Open the page, connect a CIP-30 wallet set to **preprod** (Eternl, Lace, …),
+and create / claim / reclaim vaults against the live script address below.
+Vaults already on preprod are listed with their decoded datum — tranche
+amounts, release times, matured/locked status, and claim/reclaim buttons
+when the connected wallet is the beneficiary/funder. Chain access defaults
+to the public Koios preprod API (no key needed); paste a Blockfrost preprod
+project id in the page to use your own provider instead
+(`frontend/.env.example` documents the variable; never commit a real key).
+
+### Demo walkthrough
+
+[`demo.mp4`](demo.mp4) is a ~80-second walkthrough: problem, validator
+design, ContractsLibrary composition, the live preprod transactions below,
+and the test suite. [`pitch.pdf`](pitch.pdf) is the Business Phase pitch
+deck. To reproduce the on-chain flow yourself: `just frontend`, create a
+2-tranche vault with the first release a minute out, claim it once matured,
+then create a short vault and watch an early claim fail while a reclaim
+after deadline + grace succeeds (or run the scripted version:
+`off-chain/scripts/preprod-reclaim-demo.mjs`).
+
+### Repository layout
+
+```
+on-chain/    Aiken validator (validators/tranche_vault.ak) + tests
+off-chain/   MeshJS builders (src/tranche-vault.ts), CLI, unit + devnet e2e tests,
+             preprod demo scripts
+devnet/      Yaci DevKit integration test harness
+frontend/    Preprod dApp (esbuild bundle, static serve, CIP-30)
+spec/        Protocol specification the code is reviewed against
+blueprint/   CIP-57 Plutus blueprint produced by `just build`
+```
+
 ## Preprod deployment
 
 - **Script address** (preprod): `addr_test1wqe7xmqm47y3r8jcxy4tysayr2hv82g2yumuavagx3l4dxsfz2qzv`

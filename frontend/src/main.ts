@@ -114,10 +114,12 @@ async function refreshVaults(): Promise<void> {
       keyCredential(walletAddress).hash === datum.beneficiary.hash;
     const funderMine =
       walletAddress && keyCredential(walletAddress).hash === datum.funder.hash;
-    let html = `<strong>Vault</strong> ${utxo.input.txHash.slice(0, 12)}...#${utxo.input.outputIndex}<br>`;
+    const total = datum.tranches.reduce((sum, t) => sum + t.amount, 0n);
+    const roles = `${mine ? ' <span class="pill role">you are the beneficiary</span>' : ""}${funderMine ? ' <span class="pill role">you are the funder</span>' : ""}`;
+    let html = `<div class="head"><span><strong>Vault</strong> <code>${utxo.input.txHash.slice(0, 12)}...#${utxo.input.outputIndex}</code>${roles}</span><strong>${fmtAda(total)} locked</strong></div>`;
     datum.tranches.forEach((t, i) => {
       const matured = now >= t.releaseTime;
-      html += `Tranche ${i + 1}: ${fmtAda(t.amount)} — releases ${fmtTime(t.releaseTime)} ${matured ? "(matured)" : ""} ${t.milestoneHash ? "(milestone-gated)" : ""}`;
+      html += `Tranche ${i + 1}: <strong>${fmtAda(t.amount)}</strong> — releases ${fmtTime(t.releaseTime)} <span class="pill ${matured ? "matured" : "locked"}">${matured ? "matured" : "locked"}</span>${t.milestoneHash ? ' <span class="pill gated">milestone-gated</span>' : ""}`;
       if (matured && mine) {
         html += ` <button data-claim="${i}">Claim</button>`;
       }

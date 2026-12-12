@@ -5,46 +5,87 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TrancheVault — Milestone Escrow on Cardano (Preprod)</title>
 <style>
-  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 760px; padding: 0 1rem; line-height: 1.5; }
-  .vault { border: 1px solid #ccc; border-radius: 8px; padding: 1rem; margin: 0.75rem 0; }
-  .tranche-row { display: flex; gap: 0.75rem; align-items: end; margin: 0.5rem 0; flex-wrap: wrap; }
-  label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; }
-  input { padding: 0.4rem; }
-  button { padding: 0.45rem 0.9rem; cursor: pointer; }
-  pre { background: #111; color: #9f9; padding: 1rem; border-radius: 8px; overflow-x: auto; min-height: 4rem; }
-  code { word-break: break-all; }
+  :root { --ink:#14213d; --accent:#0b5cad; --accent2:#0a7d62; --bg:#f4f6fa; --card:#fff; --muted:#5a6a82; --line:#d8e0ec; }
+  * { box-sizing:border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin:0; background:var(--bg); color:var(--ink); line-height:1.55; }
+  header { background:linear-gradient(135deg,#0a2a52,#0b5cad 60%,#0a7d62); color:#fff; padding:2.2rem 1rem 1.8rem; }
+  header .wrap, main { max-width:820px; margin:0 auto; padding:0 1rem; }
+  header h1 { margin:0 0 .4rem; font-size:2.1rem; letter-spacing:-.02em; }
+  header p { margin:.3rem 0; max-width:640px; color:#dcebfb; }
+  .badge { display:inline-block; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.45);
+           border-radius:999px; padding:.12rem .7rem; font-size:.8rem; font-weight:600; }
+  main { padding-top:1.4rem; padding-bottom:3rem; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1.1rem 1.25rem; margin:1rem 0; }
+  h2 { margin:.1rem 0 .7rem; font-size:1.15rem; }
+  .vault { border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:8px; padding:.9rem 1rem; margin:.7rem 0; }
+  .vault .head { display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+  .pill { display:inline-block; border-radius:999px; padding:.05rem .6rem; font-size:.78rem; font-weight:600; }
+  .pill.matured { background:#e2f4ec; color:var(--accent2); }
+  .pill.locked { background:#eef2f8; color:var(--muted); }
+  .pill.role { background:#e3eefb; color:var(--accent); }
+  .pill.gated { background:#fdf0d9; color:#8a5a00; }
+  .tranche-row { display:flex; gap:.75rem; align-items:end; margin:.5rem 0; flex-wrap:wrap; }
+  label { display:flex; flex-direction:column; gap:.25rem; font-size:.9rem; }
+  input { padding:.45rem .55rem; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  button { padding:.5rem 1rem; cursor:pointer; border:0; border-radius:7px; background:var(--accent); color:#fff; font:inherit; font-weight:600; }
+  button:hover { filter:brightness(1.12); }
+  button.secondary { background:#eef2f8; color:var(--ink); }
+  pre { background:#0d1526; color:#9fe8b1; padding:1rem; border-radius:8px; overflow-x:auto; min-height:4rem; white-space:pre-wrap; }
+  code { word-break:break-all; font-size:.85em; }
+  .muted { color:var(--muted); font-size:.92rem; }
+  footer { color:var(--muted); font-size:.88rem; text-align:center; padding:0 1rem 2rem; }
+  a { color:var(--accent); }
 </style>
 </head>
 <body>
-<h1>TrancheVault</h1>
-<p>Milestone escrow for freelance payments on Cardano <strong>preprod</strong>.
-A funder locks ADA with a tranche schedule; the beneficiary claims each
-tranche once it matures; the funder reclaims the remainder only after the
-deadline plus a grace period.</p>
-<p>Script address: <code id="scriptAddress"></code></p>
+<header><div class="wrap">
+  <span class="badge">Cardano preprod</span>
+  <h1>TrancheVault</h1>
+  <p>Milestone escrow for freelance and grant payments. A funder locks ADA
+  with a tranche schedule; the beneficiary claims each tranche once it
+  matures; the funder reclaims the remainder only after the deadline plus a
+  grace period. No intermediary can freeze, skim, or redirect funds.</p>
+  <p class="muted" style="color:#bcd6f2">Script address: <code id="scriptAddress"></code></p>
+</div></header>
+<main>
+<section>
+  <h2>Wallet</h2>
+  <button id="connect">Connect wallet</button>
+  <span id="walletStatus">Not connected</span>
+  <p><label>Blockfrost preprod project id (optional — defaults to public Koios)
+  <input id="blockfrostKey" type="text" placeholder="preprod..." size="40"></label></p>
+</section>
 
-<h2>Wallet</h2>
-<button id="connect">Connect wallet</button>
-<span id="walletStatus">Not connected</span>
-<p><label>Blockfrost preprod project id (optional — defaults to public Koios)
-<input id="blockfrostKey" type="text" placeholder="preprod..." size="40"></label></p>
+<section>
+  <h2>Vaults on preprod</h2>
+  <button id="refresh" class="secondary">Refresh</button>
+  <div id="vaults"></div>
+  <p class="muted">Live demo evidence:
+  <a href="https://preprod.cardanoscan.io/transaction/35d040ef19bba0d21fb6b69e768b11037f1bc93343ae400595d2b6afc179cd3c">create 10 tADA / 3 tranches</a> ·
+  <a href="https://preprod.cardanoscan.io/transaction/34e44985b389d7efa9b2df748e80dbb7aca35f560999424d92950472abf596f3">claim tranche 1</a> ·
+  <a href="https://preprod.cardanoscan.io/transaction/1a002ab53dbb8de7c2440a3a4294df4921c2ff5fb3430f82aaa2ca47839e8986">reclaim after grace</a>
+  (an early claim in between was rejected by the validator).</p>
+</section>
 
-<h2>Vaults</h2>
-<button id="refresh">Refresh</button>
-<div id="vaults"></div>
+<section>
+  <h2>Create a vault</h2>
+  <p><label>Beneficiary address (preprod)
+  <input id="beneficiary" type="text" placeholder="addr_test1..." size="60"></label></p>
+  <div id="trancheRows"></div>
+  <button id="addTranche" type="button" class="secondary">Add tranche</button>
+  <p><label>Grace period after deadline (days)
+  <input id="graceDays" type="number" min="0" value="7"></label></p>
+  <button id="create">Create vault</button>
+  <p class="muted">The deadline is the last tranche's release time. The funder
+  can reclaim unclaimed funds only after deadline + grace.</p>
+</section>
 
-<h2>Create a vault</h2>
-<p><label>Beneficiary address (preprod)
-<input id="beneficiary" type="text" placeholder="addr_test1..." size="60"></label></p>
-<div id="trancheRows"></div>
-<button id="addTranche" type="button">Add tranche</button>
-<p><label>Grace period after deadline (days)
-<input id="graceDays" type="number" min="0" value="7"></label></p>
-<button id="create">Create vault</button>
-
-<h2>Log</h2>
-<pre id="log"></pre>
-
+<section>
+  <h2>Log</h2>
+  <pre id="log"></pre>
+</section>
+</main>
+<footer>TrancheVault — Cardano DevX Hackathon · Aiken + MeshJS + ContractsLibrary, scaffolded with cardano-init</footer>
 <script type="module" src="dist/main.js"></script>
 </body>
 </html>
